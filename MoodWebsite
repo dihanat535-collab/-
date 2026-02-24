@@ -1,0 +1,236 @@
+رائع! سأصنع لك الآن نسخة كاملة متكاملة لموقعك، تشمل كل العناصر:
+
+اختيار المزاج وخلفيات ديناميكية لكل مزاج.
+
+نصوص محفزة وجذابة.
+
+موسيقى خلفية لكل مزاج + أصوات قصيرة عند اختيار المزاج.
+
+تأثير جسيمات تتفاعل مع حركة الماوس.
+
+زر مشاركة المزاج على السوشيال.
+
+حفظ آخر مزاج في LocalStorage.
+
+مولّد خلفية وصورة AI + نص AI لكل مزاج (باستخدام صور مجانية كمثال يمكن استبدالها لاحقًا بمولد AI).
+
+
+
+---
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>واجهتك حسب مزاجك</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 30px;
+      font-family: 'Cairo', sans-serif;
+      transition: background 1s ease, color 1s ease;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 2em;
+    }
+
+    .grid {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-top: 40px;
+    }
+
+    .personality-btn {
+      padding: 15px 25px;
+      font-size: 1em;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.3s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      background: #fff;
+    }
+
+    .personality-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .response-box {
+      margin-top: 40px;
+      padding: 20px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.3);
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2em;
+      animation: fadeIn 1s ease;
+    }
+
+    .share-btn, .ai-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      background: #ff9800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    .share-btn:hover, .ai-btn:hover {
+      transform: scale(1.05);
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(20px);}
+      100% { opacity: 1; transform: translateY(0);}
+    }
+
+    .pulse {
+      animation: pulseAnim 1.5s infinite;
+    }
+
+    @keyframes pulseAnim {
+      0% { transform: scale(1);}
+      50% { transform: scale(1.05);}
+      100% { transform: scale(1);}
+    }
+
+    .particle {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: fadeOut 1s forwards;
+    }
+
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateY(-20px);}
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎭 كيف تشعر اليوم؟ اختر مزاجك!</h1>
+
+<div class="grid">
+  <button class="personality-btn" onclick="applyMood('هادئ')">🧘 هادئ</button>
+  <button class="personality-btn" onclick="applyMood('نشيط')">⚡ نشيط</button>
+  <button class="personality-btn" onclick="applyMood('غامض')">🌑 غامض</button>
+  <button class="personality-btn" onclick="applyMood('فضولي')">🔍 فضولي</button>
+  <button class="personality-btn" onclick="applyMood('حكيم')">🧙‍♂️ حكيم</button>
+</div>
+
+<div class="response-box" id="response">اختر مزاجك لتبدأ التجربة!</div>
+
+<button class="ai-btn" onclick="generateAIMood()">✨ توليد خلفية ونص AI</button>
+<br>
+<button class="share-btn" onclick="shareMood()">شارك مزاجك اليوم 🌟</button>
+
+<audio id="moodAudio" src="" autoplay loop></audio>
+
+<script>
+  const moodData = {
+    "هادئ": {
+      bg: "#e0f7fa",
+      color: "#005b5b",
+      text: "🌿 مزاجك هادئ... لنصمم لك مساحة للتأمل والهدوء.",
+      audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      clickSound: "https://www.soundjay.com/button/beep-07.mp3"
+    },
+    "نشيط": {
+      bg: "linear-gradient(45deg, #fff700, #ff9800)",
+      color: "#000",
+      text: "⚡ مزاجك نشيط! الطاقة تملأ الموقع بألوان وحركات!",
+      audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      clickSound: "https://www.soundjay.com/button/button-16.mp3"
+    },
+    "غامض": {
+      bg: "linear-gradient(to right, #111, #333)",
+      color: "#ccc",
+      text: "🌑 مزاجك غامض... الموقع سيتحول إلى تجربة استكشافية غير متوقعة.",
+      audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      clickSound: "https://www.soundjay.com/button/button-3.mp3"
+    },
+    "فضولي": {
+      bg: "linear-gradient(to bottom, #fafafa, #e0ffff)",
+      color: "#444",
+      text: "🔍 مزاجك فضولي! سنطرح عليك أسئلة تثير التفكير!",
+      audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+      clickSound: "https://www.soundjay.com/button/button-4.mp3"
+    },
+    "حكيم": {
+      bg: "#faf3dd",
+      color: "#5d4037",
+      text: "🧙‍♂️ مزاجك حكيم... التصميم سيمتلئ اقتباسات وقيم عميقة.",
+      audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
+      clickSound: "https://www.soundjay.com/button/button-5.mp3"
+    }
+  };
+
+  let currentMood = localStorage.getItem("lastMood") || null;
+  const moodAudio = document.getElementById("moodAudio");
+
+  function playClickSound(url) {
+    const audio = new Audio(url);
+    audio.play();
+  }
+
+  function applyMood(mood) {
+    currentMood = mood;
+    const res = document.getElementById("response");
+    const data = moodData[mood];
+    document.body.style.background = data.bg;
+    document.body.style.color = data.color;
+    res.innerHTML = data.text;
+    res.classList.remove("pulse");
+    if(mood === "نشيط") res.classList.add("pulse");
+    moodAudio.src = data.audio;
+    moodAudio.play();
+    playClickSound(data.clickSound);
+    localStorage.setItem("lastMood", mood);
+  }
+
+  function shareMood() {
+    const mood = currentMood || "مزاجك اليوم لم يُختَر بعد!";
+    const shareText = `أنا اليوم أشعر بـ ${mood}! جربوا هذه التجربة المميزة: ${window.location.href}`;
+    if (navigator.share) {
+      navigator.share({ text: shareText });
+    } else {
+      prompt("انسخ النص وشاركه:", shareText);
+    }
+  }
+
+  // توليد خلفية ونص AI (مؤقت باستخدام Unsplash وصياغة نص حسب المزاج)
+  function generateAIMood() {
+    if(!currentMood) return alert("اختر مزاجك أولاً!");
+    const res = document.getElementById("response");
+    const moodMap = {
+      "هادئ": "zen,garden,calm",
+      "نشيط": "city,energetic,vivid",
+      "غامض": "dark,fog,forest,mystery",
+      "فضولي": "futuristic,lab,creative",
+      "حكيم": "ancient,library,books,magic"
+    };
+    const query = moodMap[currentMood];
+    const aiImageURL = `https://source.unsplash.com/800x600/?${query}`;
+    document.body.style.background = `url(${aiImageURL}) center/cover no-repeat`;
+    res.innerHTML = `✨ هذا نص AI محفز لمزاجك: ${currentMood} 🌟`;
+  }
+
+  // جسيمات الماوس
+  document.body.addEventListener('mousemove', e => {
+    const dot = document.createElement('div');
+    dot.classList.add('particle');
+
